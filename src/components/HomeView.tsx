@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, Layers, Smartphone, Star } from 'lucide-react';
+import { ArrowRight, CalendarDays, Layers, ListChecks, Smartphone, Star } from 'lucide-react';
+import { QuestList } from './DailyQuests';
 import { GameCard } from './GameCard';
+import { FEATURES } from '@/lib/config';
 import { useT } from '@/lib/i18n';
 import { useReleasedGames } from '@/lib/games';
 
@@ -51,6 +53,20 @@ export function HomeView() {
             <Star className="size-5 fill-amber-400 text-amber-500" aria-hidden /> {t('home.thisWeek')}
           </h2>
           <GameCard game={featured} featured />
+        </section>
+      )}
+
+      {FEATURES.quests && (
+        <section aria-labelledby="quests">
+          <div className="mb-4 flex items-end justify-between">
+            <h2 id="quests" className="flex items-center gap-2 text-xl font-extrabold">
+              <ListChecks className="size-5 text-brand" aria-hidden /> {t('quest.title')}
+            </h2>
+            <Link href="/quests" className="inline-flex items-center gap-1 text-sm font-bold text-brand">
+              {t('quest.viewAll')} <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </div>
+          <QuestList compact />
         </section>
       )}
 

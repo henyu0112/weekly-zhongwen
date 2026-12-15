@@ -9,6 +9,7 @@ import { FEATURES } from '@/lib/config';
 import { levelProgress } from '@/lib/economy';
 import { useT } from '@/lib/i18n';
 import { useProfile } from '@/lib/profile';
+import { claimableCount } from '@/lib/quests';
 import { equippedAll } from '@/lib/shop';
 import { Avatar } from './Avatar';
 import { LanguageSwitch } from './LanguageSwitch';
@@ -66,6 +67,7 @@ export function MobileDrawer() {
 
   const prog = levelProgress(profile.xp);
   const close = () => setOpen(false);
+  const waiting = FEATURES.quests ? claimableCount(profile) : 0;
 
   const link = ({ href, key, Icon }: NavItem) => {
     const active = isActive(pathname, href);
@@ -81,6 +83,14 @@ export function MobileDrawer() {
         >
           <Icon className="size-5 shrink-0" aria-hidden strokeWidth={active ? 2.5 : 2} />
           {t(key)}
+          {href === '/quests' && waiting > 0 && (
+            <span
+              aria-label={t('quest.waiting', { n: waiting })}
+              className="ml-auto grid size-6 place-items-center rounded-full bg-red-500 text-xs font-black text-white"
+            >
+              {waiting}
+            </span>
+          )}
         </Link>
       </li>
     );

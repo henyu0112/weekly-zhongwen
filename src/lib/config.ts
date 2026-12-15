@@ -10,8 +10,8 @@ export const FEATURES = {
   shop: true,
   /** /profile in the navigation (local profile; cloud accounts come later). */
   profile: true,
-  /** /quests (daily quests) in the navigation. */
-  quests: false,
+  /** Daily quests, streak and achievements (/quests and the profile page). */
+  quests: true,
   /**
    * Testing tools in Settings (add coins / XP, set level, reset progress).
    * STAGING ONLY: set to false before the site launches to real players.

@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Check, Coins, Lock, Sparkles, UserRound } from 'lucide-react';
+import { Check, Coins, Lock, Sparkles, Trophy, UserRound } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { GameArt } from './GameArt';
 import { getGame } from '@/games/catalog';
 import { SkinPreview } from '@/games/hanzi-slash/SkinPreview';
 import { PopSkinPreview } from '@/games/word-pop/skins';
 import { SnakePreview } from '@/games/hanzi-snake/skins';
+import { LaunchPreview } from '@/games/pinyin-launcher/skins';
 import { SHOP_ITEMS, SHOP_SLOTS, type ShopItem } from '@/data/shop';
 import { levelFromXp } from '@/lib/economy';
 import { loc, useT } from '@/lib/i18n';
@@ -65,7 +66,7 @@ export function ShopView() {
   /** Items in a tab you could buy right now (unlocked, affordable, not owned). */
   const buyable = (id: string) =>
     SHOP_ITEMS.filter(
-      (i) => slotsIn(id).some((s) => s.id === i.slot) && !isOwned(p, i) && level >= i.level && p.coins >= i.price,
+      (i) => slotsIn(id).some((s) => s.id === i.slot) && !isOwned(p, i) && !i.earned && level >= i.level && p.coins >= i.price,
     ).length;
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -89,6 +90,13 @@ export function ShopView() {
         <button type="button" onClick={() => equipItem(item.id)} className={`${base} border border-brand text-brand hover:bg-soft`}>
           {t('shop.equip')}
         </button>
+      );
+    }
+    if (item.earned) {
+      return (
+        <span className={`${base} bg-soft text-muted`}>
+          <Trophy className="size-4" aria-hidden /> {loc(item.earned, locale)}
+        </span>
       );
     }
     if (level < item.level) {
@@ -216,6 +224,8 @@ export function ShopView() {
                     <div className="grid h-full place-items-center">
                       <Avatar char={p.avatar} frame={item.id} size="md" />
                     </div>
+                  ) : item.slot.startsWith('launch.') ? (
+                    <LaunchPreview itemId={item.id} />
                   ) : item.slot.startsWith('snake.') ? (
                     <SnakePreview itemId={item.id} />
                   ) : item.slot.startsWith('pop.') ? (
@@ -228,7 +238,9 @@ export function ShopView() {
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-extrabold">{loc(item.name, locale)}</h3>
                     <span className="inline-flex shrink-0 items-center gap-1 text-sm font-black">
-                      {item.price === 0 ? (
+                      {item.earned ? (
+                        t('shop.earned')
+                      ) : item.price === 0 ? (
                         t('shop.free')
                       ) : (
                         <>

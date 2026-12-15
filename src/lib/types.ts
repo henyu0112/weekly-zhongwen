@@ -21,6 +21,8 @@ export interface GameResult {
   /** Practice runs earn reduced XP and no coins. */
   practice?: boolean;
   difficulty?: string;
+  /** Level-based games: which level was played. Stars per level are saved in the profile. */
+  levelId?: string;
   completedAt: string; // ISO date
 }
 

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Check, Coins, FlaskConical, RotateCcw, Sparkles } from 'lucide-react';
 import { levelFromXp, levelProgress, totalXpForLevel } from '@/lib/economy';
 import { defaultProfile, profileStore, useProfile } from '@/lib/profile';
+import { devProgress } from '@/lib/progress';
 
 /**
  * STAGING ONLY testing tools (shown when FEATURES.devTools is on).
@@ -141,6 +142,31 @@ export function DevTools() {
                 className={`${btn} ${prog.level === l ? 'bg-brand text-brand-fg' : 'bg-soft hover:bg-line'}`}
               >
                 Lv {l}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <div className="font-extrabold">Quests & achievements · 任务与成就</div>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["Finish today's quests", devProgress.finishQuests, 'Quests finished (not claimed yet)'],
+                ['Next day', devProgress.nextDay, 'New day: new quests, streak kept if you finished one'],
+                ['Reset quests & achievements', devProgress.reset, 'Quests, streak and achievements reset'],
+              ] as const
+            ).map(([label, run, text]) => (
+              <button
+                key={label}
+                type="button"
+                onClick={() => {
+                  run();
+                  done(text);
+                }}
+                className={`${btn} bg-soft hover:bg-line`}
+              >
+                {label}
               </button>
             ))}
           </div>

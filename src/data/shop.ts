@@ -5,7 +5,16 @@ import type { Localized } from '@/lib/types';
  * never make a game easier. Add new items here; no other code changes needed
  * unless a game gets a brand-new slot.
  */
-export type SlotId = 'slash.board' | 'slash.blade' | 'pop.scene' | 'pop.bubble' | 'snake.skin' | 'snake.board' | 'frame';
+export type SlotId =
+  | 'slash.board'
+  | 'slash.blade'
+  | 'pop.scene'
+  | 'pop.bubble'
+  | 'snake.skin'
+  | 'snake.board'
+  | 'launch.sky'
+  | 'launch.sling'
+  | 'frame';
 
 export interface ShopSlot {
   id: SlotId;
@@ -21,6 +30,8 @@ export const SHOP_SLOTS: ShopSlot[] = [
   { id: 'pop.bubble', game: 'word-pop', name: { en: 'Word Pop · Bubbles', zh: '汉字泡泡 · 泡泡' } },
   { id: 'snake.skin', game: 'hanzi-snake', name: { en: 'Hanzi Snake · Snake skin', zh: '汉字贪吃蛇 · 蛇皮' } },
   { id: 'snake.board', game: 'hanzi-snake', name: { en: 'Hanzi Snake · Board', zh: '汉字贪吃蛇 · 棋盘' } },
+  { id: 'launch.sky', game: 'pinyin-launcher', name: { en: 'Pinyin Launcher · Sky', zh: '拼音弹弓 · 天空' } },
+  { id: 'launch.sling', game: 'pinyin-launcher', name: { en: 'Pinyin Launcher · Slingshot', zh: '拼音弹弓 · 弹弓' } },
   { id: 'frame', name: { en: 'Avatar frame', zh: '头像框' } },
 ];
 
@@ -31,6 +42,8 @@ export interface ShopItem {
   price: number;
   /** Player level needed before it can be bought or claimed. */
   level: number;
+  /** Can't be bought: unlocked by an achievement (see ACHIEVEMENT_ITEMS). The text says how. */
+  earned?: Localized;
   /** Free starter item, owned by everyone. */
   default?: boolean;
 }
@@ -78,12 +91,25 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'field.chalk', slot: 'snake.board', name: { en: 'Chalkboard', zh: '黑板' }, price: 180, level: 3 },
   { id: 'field.night', slot: 'snake.board', name: { en: 'Starry night', zh: '星空' }, price: 220, level: 5 },
 
+  // Pinyin Launcher skies
+  { id: 'sky.day', slot: 'launch.sky', name: { en: 'Blue sky', zh: '晴天' }, price: 0, level: 1, default: true },
+  { id: 'sky.sunset', slot: 'launch.sky', name: { en: 'Sunset', zh: '黄昏' }, price: 120, level: 1 },
+  { id: 'sky.snow', slot: 'launch.sky', name: { en: 'Snowy day', zh: '雪天' }, price: 160, level: 2 },
+  { id: 'sky.night', slot: 'launch.sky', name: { en: 'Moonlit night', zh: '月夜' }, price: 220, level: 4 },
+
+  // Pinyin Launcher slingshots
+  { id: 'sling.wood', slot: 'launch.sling', name: { en: 'Wooden', zh: '木头弹弓' }, price: 0, level: 1, default: true },
+  { id: 'sling.bamboo', slot: 'launch.sling', name: { en: 'Bamboo', zh: '竹子弹弓' }, price: 100, level: 1 },
+  { id: 'sling.jade', slot: 'launch.sling', name: { en: 'Jade', zh: '翡翠弹弓' }, price: 180, level: 3 },
+  { id: 'sling.gold', slot: 'launch.sling', name: { en: 'Golden', zh: '黄金弹弓' }, price: 260, level: 6 },
+
   // Avatar frames (level rewards are free to claim)
   { id: 'frame.none', slot: 'frame', name: { en: 'No frame', zh: '无边框' }, price: 0, level: 1, default: true },
   { id: 'frame.bronze', slot: 'frame', name: { en: 'Bronze', zh: '青铜框' }, price: 0, level: 5 },
   { id: 'frame.jade', slot: 'frame', name: { en: 'Jade', zh: '翡翠框' }, price: 250, level: 3 },
   { id: 'frame.silver', slot: 'frame', name: { en: 'Silver', zh: '白银框' }, price: 0, level: 10 },
   { id: 'frame.gold', slot: 'frame', name: { en: 'Gold', zh: '黄金框' }, price: 0, level: 20 },
+  { id: 'frame.flame', slot: 'frame', name: { en: 'Flame', zh: '烈焰框' }, price: 0, level: 1, earned: { en: '30-day streak', zh: '连续打卡 30 天' } },
 ];
 
 export const SHOP_ITEM_BY_ID: Record<string, ShopItem> = Object.fromEntries(SHOP_ITEMS.map((i) => [i.id, i]));

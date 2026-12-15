@@ -21,7 +21,7 @@ npm run build      # static site -> /out
 ## Project layout
 
 ```
-src/app          pages (home, games, games/[slug], settings, about, profile, shop, quests placeholder)
+src/app          pages (home, games, games/[slug], settings, about, profile, shop, quests)
 src/components   header, search, language switch, cards, settings UI, game player
 src/lib          settings, profile store, events, search, i18n, game result types
 src/messages     en.ts / zh.ts: all UI text
@@ -52,12 +52,14 @@ Games with a future `releaseDate` stay hidden until that date (the weekly workfl
 - **Recording a game:** `src/lib/rewards.ts` updates stats, mistake book, learned words, XP, level, coins and the reward history. It is called by `GamePlayer`, never by games.
 - **Shop catalogue:** `src/data/shop.ts`. Items are cosmetic only. Buying and equipping: `src/lib/shop.ts`.
 - **Hanzi Slash skins:** `src/games/hanzi-slash/skins.ts` (boards and blade trails, also used by shop previews).
+- **Daily quests:** the list, coins and streak bonuses are in `src/data/quests.ts`. The date picks one quest of each kind.
+- **Achievements:** `src/data/achievements.ts` (tiers and coins).
+- **Quest and achievement logic:** `src/lib/progress.ts`. It listens to `game_recorded`, `word_listened` and `item_bought` in `src/lib/events.ts`; games never call it.
 - **Where data lives:** this browser's localStorage (`wz.profile`). Players can download and restore a backup on the Profile page.
 
 ## Built for what comes next
 
 | Future feature | Where it plugs in |
 | --- | --- |
-| Daily quests | Placeholder route `/quests`; listen to `game_completed` / `answer` in `src/lib/events.ts`; switch on in `src/lib/config.ts` (`FEATURES`) |
 | Accounts / cloud saves | Swap the storage in `src/lib/store.ts` for a hosted backend (e.g. Supabase). Upload the local profile on first login. Move `computeRewards()` server-side so XP/coins can't be edited in the browser |
 | More games earning rewards | `rewards: true` in the catalog; add their cosmetic slots to `src/data/shop.ts` |

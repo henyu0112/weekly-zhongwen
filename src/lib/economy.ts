@@ -14,6 +14,8 @@ export const ECONOMY = {
     mastered: 10,
     perfectRound: 5,
     finish: 5,
+    /** Clearing a level for the first time (level-based games). */
+    firstClear: 10,
     /** Practice mode keeps this share of the XP. */
     practiceFactor: 0.5,
   },
@@ -22,6 +24,7 @@ export const ECONOMY = {
     perfectRound: 5,
     star: 3,
     levelUp: 20,
+    firstClear: 15,
     /** First non-practice game of the day. */
     daily: 10,
     difficulty: { easy: 1, normal: 1.25, hard: 1.5 } as Record<string, number>,
@@ -68,6 +71,7 @@ export type RewardKey =
   | 'difficulty'
   | 'practice'
   | 'daily'
+  | 'firstClear'
   | 'levelUp';
 
 export interface RewardLine {
@@ -85,6 +89,8 @@ export interface RewardInput {
   stars: number;
   practice: boolean;
   difficulty?: string;
+  /** A level was cleared for the first time. */
+  firstClear?: boolean;
 }
 
 export interface RewardContext {
@@ -118,6 +124,7 @@ export function computeRewards(input: RewardInput, ctx: RewardContext): RewardSu
   add('perfect', input.perfectRounds, input.perfectRounds * X.perfectRound, p ? 0 : input.perfectRounds * C.perfectRound);
   add('finish', undefined, X.finish, 0);
   if (!p) add('stars', input.stars, 0, input.stars * C.star);
+  if (!p && input.firstClear) add('firstClear', undefined, X.firstClear, C.firstClear);
 
   let xp = lines.reduce((s, l) => s + l.xp, 0);
   let coins = lines.reduce((s, l) => s + l.coins, 0);

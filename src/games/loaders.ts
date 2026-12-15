@@ -9,4 +9,5 @@ export const GAME_LOADERS: Record<string, () => Promise<{ default: ComponentType
   'hanzi-slash': () => import('./hanzi-slash/HanziSlash'),
   'word-pop': () => import('./word-pop/WordPop'),
   'hanzi-snake': () => import('./hanzi-snake/HanziSnake'),
+  'pinyin-launcher': () => import('./pinyin-launcher/PinyinLauncher'),
 };

@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BookMarked, ChevronDown, Coins, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
+import { BookMarked, ChevronDown, Coins, Flame, ListChecks, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
 import { FEATURES } from '@/lib/config';
 import { levelFromXp, levelProgress } from '@/lib/economy';
 import { useT } from '@/lib/i18n';
 import { avatarGradient, profileStore, useProfile } from '@/lib/profile';
+import { claimableCount, currentStreak } from '@/lib/quests';
 
 const CONFETTI = ['#facc15', '#38bdf8', '#f472b6', '#4ade80', '#fb923c', '#a78bfa', '#facc15', '#38bdf8', '#f472b6', '#4ade80'];
 
@@ -84,6 +85,8 @@ export function PlayerStatus() {
   const prog = levelProgress(profile.xp);
   const coinsShown = useCountUp(coinRun) ?? profile.coins;
   const mistakeCount = Object.keys(profile.mistakes).length;
+  const waiting = FEATURES.quests ? claimableCount(profile) : 0;
+  const streak = FEATURES.quests ? currentStreak(profile).days : 0;
 
   useEffect(() => {
     // While hydrating, React renders the empty server profile first. Ignore it, so a
@@ -142,7 +145,12 @@ export function PlayerStatus() {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${t('status.level', { n: prog.level })}, ${profile.coins} ${t('profile.coins')}`}
+        aria-label={[
+          t('status.level', { n: prog.level }),
+          `${profile.coins} ${t('profile.coins')}`,
+          ...(streak ? [t('quest.streak', { n: streak })] : []),
+          ...(waiting ? [t('quest.waiting', { n: waiting })] : []),
+        ].join(', ')}
         onClick={() => setOpen((v) => !v)}
         className={`relative flex h-11 items-center gap-2 whitespace-nowrap rounded-full border bg-surface p-0.5 text-sm font-extrabold transition hover:bg-soft active:scale-95 sm:pr-3 ${
           open ? 'border-brand' : 'border-line'
@@ -150,7 +158,14 @@ export function PlayerStatus() {
       >
         <XpRing char={profile.avatar} ratio={prog.ratio} />
         <span className="hidden flex-col items-start leading-tight sm:flex">
-          <span className="text-[11px] font-black text-brand">Lv {prog.level}</span>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-black text-brand">
+            Lv {prog.level}
+            {streak > 0 && (
+              <span className="inline-flex items-center gap-0.5 text-orange-600 dark:text-orange-400">
+                <Flame className="size-3 fill-current" aria-hidden /> {streak}
+              </span>
+            )}
+          </span>
           <span className="inline-flex items-center gap-1">
             <Coins className="size-3.5 text-amber-500" aria-hidden />
             <span className="tabular-nums">{coinsShown}</span>
@@ -160,6 +175,10 @@ export function PlayerStatus() {
           className={`hidden size-4 text-muted transition-transform sm:block ${open ? 'rotate-180' : ''}`}
           aria-hidden
         />
+
+        {waiting > 0 && (
+          <span aria-hidden className="absolute left-8 top-0 size-3 rounded-full bg-red-500 ring-2 ring-surface" />
+        )}
 
         {levelUp > 0 && (
           <span key={levelUp} aria-hidden className="pointer-events-none absolute left-5 top-1/2">
@@ -241,6 +260,21 @@ export function PlayerStatus() {
               </div>
             </div>
           </div>
+
+          {FEATURES.quests && (
+            <Link
+              href="/quests"
+              className="mt-2 flex items-center gap-2 rounded-2xl border border-line p-2.5 text-sm font-bold hover:bg-soft"
+            >
+              <ListChecks className="size-4 shrink-0 text-brand" aria-hidden />
+              <span className="flex-1">{waiting ? t('quest.waiting', { n: waiting }) : t('quest.title')}</span>
+              {streak > 0 && (
+                <span className="inline-flex items-center gap-0.5 font-black text-orange-600 dark:text-orange-400">
+                  <Flame className="size-4 fill-current" aria-hidden /> {streak}
+                </span>
+              )}
+            </Link>
+          )}
 
           {mistakeCount > 0 && (
             <Link

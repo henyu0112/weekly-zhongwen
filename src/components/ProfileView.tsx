@@ -3,10 +3,13 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { BookMarked, Coins, Download, ShoppingBag, Sparkles, Upload } from 'lucide-react';
+import { Achievements } from './Achievements';
 import { Avatar } from './Avatar';
 import { GameArt } from './GameArt';
 import { getGame } from '@/games/catalog';
+import { achievementName } from '@/data/achievements';
 import { SHOP_ITEM_BY_ID, SHOP_SLOTS } from '@/data/shop';
+import { FEATURES } from '@/lib/config';
 import { levelProgress } from '@/lib/economy';
 import { formatDate, loc, useT } from '@/lib/i18n';
 import { AVATARS, localDay, parseBackup, profileStore, useProfile } from '@/lib/profile';
@@ -131,6 +134,12 @@ export function ProfileView() {
         </div>
       </Card>
 
+      {FEATURES.quests && (
+        <Card title={t('ach.title')}>
+          <Achievements />
+        </Card>
+      )}
+
       <div className="grid gap-5 md:grid-cols-2">
         <Card title={t('profile.bestScores')}>
           {best.length === 0 ? (
@@ -195,9 +204,15 @@ export function ProfileView() {
               const name =
                 e.kind === 'dev'
                   ? t('profile.historyDev')
-                  : e.kind === 'game'
-                    ? t('profile.historyGame', { name: getGame(e.ref) ? loc(getGame(e.ref)!.title, locale) : e.ref })
-                    : t('profile.historyBuy', { name: SHOP_ITEM_BY_ID[e.ref] ? loc(SHOP_ITEM_BY_ID[e.ref].name, locale) : e.ref });
+                  : e.kind === 'quest'
+                    ? t('profile.historyQuest')
+                    : e.kind === 'streak'
+                      ? t('profile.historyStreak', { n: e.ref })
+                      : e.kind === 'achievement'
+                        ? t('profile.historyAchievement', { name: achievementName(e.ref, locale) })
+                        : e.kind === 'game'
+                          ? t('profile.historyGame', { name: getGame(e.ref) ? loc(getGame(e.ref)!.title, locale) : e.ref })
+                          : t('profile.historyBuy', { name: SHOP_ITEM_BY_ID[e.ref] ? loc(SHOP_ITEM_BY_ID[e.ref].name, locale) : e.ref });
               return (
                 <li key={`${e.at}-${i}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
                   <span>

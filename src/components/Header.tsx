@@ -64,7 +64,7 @@ function MainNav({ pathname, compact }: { pathname: string; compact: boolean }) 
   }, [pill, animate]);
 
   return (
-    <nav ref={navRef} aria-label="Main" className="relative ml-3 hidden items-center gap-1 md:flex">
+    <nav ref={navRef} aria-label="Main" className="relative ml-3 hidden shrink-0 items-center gap-1 md:flex">
       <span
         aria-hidden
         className={`absolute inset-y-0 rounded-full bg-soft shadow-[inset_0_0_0_1px_var(--line)] ${
@@ -78,14 +78,15 @@ function MainNav({ pathname, compact }: { pathname: string; compact: boolean }) 
           <Link
             key={href}
             href={href}
+            title={t(key)}
             aria-current={active ? 'page' : undefined}
-            className={`nav-link relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-sm font-bold transition-colors ${
+            className={`nav-link relative z-10 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-bold transition-colors xl:px-3 ${
               active ? 'text-brand' : 'text-muted hover:text-fg'
             }`}
           >
-            {/* Tablet: icons only. Laptop and up: words, which leaves room for the search box. */}
-            <Icon className="nav-icon size-4 lg:hidden" aria-hidden strokeWidth={active ? 2.5 : 2} />
-            <span className="sr-only lg:not-sr-only">{t(key)}</span>
+            {/* Up to laptops: icons only. Wide screens: words, which leaves room for the search box. */}
+            <Icon className="nav-icon size-5 xl:hidden" aria-hidden strokeWidth={active ? 2.5 : 2} />
+            <span className="sr-only xl:not-sr-only xl:whitespace-nowrap">{t(key)}</span>
           </Link>
         );
       })}
@@ -109,7 +110,7 @@ export function Header() {
       }`}
     >
       <div
-        className={`mx-auto flex max-w-6xl items-center gap-2 px-4 transition-[height] duration-300 sm:gap-3 ${
+        className={`mx-auto flex max-w-7xl items-center gap-2 px-4 transition-[height] duration-300 sm:gap-3 ${
           scrolled ? 'h-14' : 'h-[72px]'
         }`}
       >

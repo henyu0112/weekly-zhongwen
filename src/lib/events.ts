@@ -1,15 +1,29 @@
+import type { Tier } from '@/data/achievements';
 import type { GameResult } from './types';
+
+/** Something worth telling the player about, shown as a toast. */
+export type ProgressNotice =
+  | { type: 'quest'; id: string }
+  | { type: 'streak'; days: number; coins: number }
+  | { type: 'achievement'; id: string; tier: Tier; coins: number }
+  /** Yesterday's finished quests that were never claimed, paid out automatically. */
+  | { type: 'carried'; coins: number };
 
 /**
  * A minimal typed event bus.
  *
  * Games never know about XP, coins or quests. They just report what happened;
- * future systems (XP, currency, daily quests, achievements) subscribe here.
+ * quests and achievements (src/lib/progress.ts) subscribe here.
  */
 export interface PlatformEvents {
   game_started: { gameSlug: string };
   answer: { gameSlug: string; correct: boolean };
   game_completed: GameResult;
+  /** The result has been saved to the profile. `mastered` counts words that really left the mistake book. */
+  game_recorded: { result: GameResult; newWords: number; mastered: number };
+  word_listened: { id: string };
+  item_bought: { id: string };
+  progress: ProgressNotice[];
   daily_visit: { date: string };
 }
 

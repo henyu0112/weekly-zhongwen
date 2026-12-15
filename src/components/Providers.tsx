@@ -4,7 +4,9 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { rememberPage } from '@/lib/nav';
 import { useSettings } from '@/lib/settings';
+import { ProgressToasts } from './ProgressToasts';
 import { emit } from '@/lib/events';
+import { FEATURES } from '@/lib/config';
 
 /** Applies settings to <html> and wires platform-wide event listeners. */
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -13,6 +15,20 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   // Track the last non-settings page so the Settings button can return to it.
   useEffect(() => rememberPage(pathname), [pathname]);
+
+  // Quests and achievements need the word database, so they load after the page does.
+  useEffect(() => {
+    if (!FEATURES.quests) return;
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    void import('@/lib/progress').then((m) => {
+      if (!cancelled) stop = m.startProgress();
+    });
+    return () => {
+      cancelled = true;
+      stop?.();
+    };
+  }, []);
 
   useEffect(() => {
     emit('daily_visit', { date: new Date().toISOString().slice(0, 10) });
@@ -37,5 +53,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener('change', apply);
   }, [theme]);
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      {FEATURES.quests && <ProgressToasts />}
+    </>
+  );
 }

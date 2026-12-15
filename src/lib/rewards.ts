@@ -1,4 +1,5 @@
 import { computeRewards, type RewardSummary } from './economy';
+import { emit } from './events';
 import { localDay, profileStore } from './profile';
 import type { GameResult } from './types';
 
@@ -9,16 +10,24 @@ import type { GameResult } from './types';
  */
 export function recordGameResult(r: GameResult, opts: { rewards: boolean }): RewardSummary | null {
   let summary: RewardSummary | null = null;
+  let newWords = 0;
+  let mastered = 0;
+  let firstClear = false;
+  const idle = r.correct + r.wrong === 0;
 
   profileStore.set((p) => {
     const mistakes = { ...p.mistakes };
     for (const id of r.mistakeIds ?? []) {
       mistakes[id] = { count: (mistakes[id]?.count ?? 0) + 1, lastAt: r.completedAt };
     }
-    for (const id of r.masteredIds ?? []) delete mistakes[id];
+    mastered = 0;
+    for (const id of r.masteredIds ?? []) {
+      if (mistakes[id]) mastered++;
+      delete mistakes[id];
+    }
 
     const wordsLearned = { ...p.wordsLearned };
-    let newWords = 0;
+    newWords = 0;
     for (const id of new Set(r.correctIds ?? [])) {
       if (!wordsLearned[id]) {
         wordsLearned[id] = 1;
@@ -26,8 +35,20 @@ export function recordGameResult(r: GameResult, opts: { rewards: boolean }): Rew
       }
     }
 
+    // A game left idle earns nothing and doesn't count as played.
+    if (idle) return { ...p, mistakes };
+
+    // Level-based games keep the best stars per level; clearing one the first time earns a bonus.
+    const gameLevels = p.levels?.[r.gameSlug] ?? {};
+    const before = r.levelId ? (gameLevels[r.levelId] ?? 0) : 0;
+    firstClear = !!r.levelId && (r.stars ?? 0) > 0 && before === 0;
+    const levels = r.levelId
+      ? { ...p.levels, [r.gameSlug]: { ...gameLevels, [r.levelId]: Math.max(before, r.stars ?? 0) } }
+      : p.levels;
+
     const next = {
       ...p,
+      levels,
       mistakes,
       wordsLearned,
       stats: {
@@ -46,8 +67,7 @@ export function recordGameResult(r: GameResult, opts: { rewards: boolean }): Rew
       recent: [r, ...p.recent].slice(0, 20),
     };
 
-    // A game left idle earns nothing (including the daily bonus).
-    if (!opts.rewards || r.correct + r.wrong === 0) return next;
+    if (!opts.rewards) return next;
 
     const today = localDay();
     summary = computeRewards(
@@ -59,6 +79,7 @@ export function recordGameResult(r: GameResult, opts: { rewards: boolean }): Rew
         stars: r.stars ?? 0,
         practice: !!r.practice,
         difficulty: r.difficulty,
+        firstClear,
       },
       { xpBefore: p.xp, dailyAvailable: p.lastDailyBonus !== today },
     );
@@ -82,5 +103,6 @@ export function recordGameResult(r: GameResult, opts: { rewards: boolean }): Rew
     };
   });
 
+  if (!idle) emit('game_recorded', { result: r, newWords, mastered });
   return summary;
 }

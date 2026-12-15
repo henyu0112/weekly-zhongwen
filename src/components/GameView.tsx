@@ -9,6 +9,7 @@ import { GamePlayer } from './GamePlayer';
 import { formatDate, loc, useT } from '@/lib/i18n';
 import { isReleased, useNow } from '@/lib/games';
 import { levelRangeText } from '@/lib/levels';
+import { FEATURES } from '@/lib/config';
 import { useProfile } from '@/lib/profile';
 
 export function GameView({ slug }: { slug: string }) {
@@ -51,7 +52,7 @@ export function GameView({ slug }: { slug: string }) {
           <Lock className="size-10 text-brand" aria-hidden strokeWidth={1.8} />
           {t('game.notReleased', { date: formatDate(game.releaseDate, locale) })}
         </div>
-      ) : game.playable ? (
+      ) : game.playable || (game.trial && FEATURES.devTools) ? (
         <GamePlayer slug={slug} />
       ) : (
         <div className="rounded-3xl border border-dashed border-line bg-surface p-10 text-center">

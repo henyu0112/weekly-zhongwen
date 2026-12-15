@@ -40,6 +40,8 @@ export interface GameMeta {
   inspiredBy?: string;
   /** false = sample entry, game not built yet. */
   playable: boolean;
+  /** A trial version exists. Shown only while the testing tools are on (FEATURES.devTools). */
+  trial?: boolean;
   /** Earns XP and coins (src/lib/economy.ts). Switch on per game once it reports full results. */
   rewards?: boolean;
 }
@@ -131,6 +133,8 @@ export const GAMES: GameMeta[] = [
     tags: ['physics', 'aim', 'birds'],
     inspiredBy: 'Angry Birds',
     playable: false,
+    trial: true,
+    rewards: true,
   },
   {
     // Future release date: proves that scheduled games stay hidden until their week.
@@ -153,3 +157,6 @@ export const GAMES: GameMeta[] = [
 ];
 
 export const getGame = (slug: string): GameMeta | undefined => GAMES.find((g) => g.slug === slug);
+
+/** Playable for players, or a trial version while the testing tools are on. */
+export const isPlayable = (g: GameMeta, testing: boolean): boolean => g.playable || (!!g.trial && testing);

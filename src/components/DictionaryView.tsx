@@ -20,6 +20,7 @@ import { getGame } from '@/games/catalog';
 import { loc, useT } from '@/lib/i18n';
 import { LEVEL_GROUPS, inGroup, levelGroup, levelName, type LevelGroupId } from '@/lib/levels';
 import { useProfile } from '@/lib/profile';
+import { emit } from '@/lib/events';
 import { speak } from '@/lib/speech';
 import type { Locale } from '@/lib/settings';
 import { GameArt } from './GameArt';
@@ -137,7 +138,10 @@ function WordDetail({ word, onOpen, onClose }: { word: Word; onOpen: (id: string
           </h2>
           <button
             type="button"
-            onClick={() => speak(word.hanzi)}
+            onClick={() => {
+              speak(word.hanzi);
+              emit('word_listened', { id: word.id });
+            }}
             className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-brand px-4 text-sm font-bold text-brand-fg"
           >
             <Volume2 className="size-4" aria-hidden /> {t('dict.listen')}

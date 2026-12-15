@@ -14,6 +14,7 @@ const REWARD_LABEL: Record<RewardKey, (n?: number) => string> = {
   difficulty: () => '难度加成',
   practice: () => '练习模式（经验减半）',
   daily: () => '每日首局奖励',
+  firstClear: () => '首次过关',
   levelUp: (n) => `升级奖励 ×${n}`,
 };
 
