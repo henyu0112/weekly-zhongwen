@@ -137,22 +137,26 @@ export const GAMES: GameMeta[] = [
     rewards: true,
   },
   {
-    // Future release date: proves that scheduled games stay hidden until their week.
     slug: 'star-defenders',
     title: { en: 'Star Defenders', zh: '汉字保卫战' },
     description: {
-      en: 'Defend your ship by shooting falling characters that match the word.',
-      zh: '射击与词语相符的坠落汉字，保卫你的飞船。',
+      en: 'Every mission is different: four random waves of questions, then a boss. Shoot only the aliens carrying the right answer, watch out for shapeshifters and armor, and dodge their shots.',
+      zh: '每次出击都不一样：随机的 4 波题目，再迎战首领。只打举着正确答案的外星怪，小心变形怪和护甲怪，也要躲开它们的子弹。',
     },
-    howTo: { en: 'Move and shoot.', zh: '移动并射击。' },
+    howTo: {
+      en: 'Arrow keys or WASD to move, hold Space to fire, P to pause. On a phone, drag the ship and hold the fire button. Shooting a wrong answer makes that alien angry and saves the word in your mistake book.',
+      zh: '方向键或 WASD 移动，按住空格射击，P 暂停。手机上拖动飞船，按住射击按钮。打错答案，外星怪会生气，词语会存进错题本。',
+    },
     pinyin: 'han zi bao wei zhan',
     gradient: 'from-violet-500 to-fuchsia-600',
-    topics: ['characters'],
-    standards: [1, 6],
-    releaseDate: '2099-01-04',
+    topics: ['characters', 'pinyin', 'vocabulary', 'idioms'],
+    standards: [1, 11],
+    // Placeholder date while it is a trial; set the real week before release.
+    releaseDate: '2026-10-26',
     tags: ['shooter', 'space'],
     inspiredBy: 'Space Invaders',
     playable: false,
+    trial: true,
   },
 ];
 

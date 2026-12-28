@@ -10,4 +10,5 @@ export const GAME_LOADERS: Record<string, () => Promise<{ default: ComponentType
   'word-pop': () => import('./word-pop/WordPop'),
   'hanzi-snake': () => import('./hanzi-snake/HanziSnake'),
   'pinyin-launcher': () => import('./pinyin-launcher/PinyinLauncher'),
+  'star-defenders': () => import('./star-defenders/StarDefenders'),
 };
