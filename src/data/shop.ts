@@ -14,6 +14,9 @@ export type SlotId =
   | 'snake.board'
   | 'launch.sky'
   | 'launch.sling'
+  | 'defense.ship'
+  | 'defense.laser'
+  | 'defense.sky'
   | 'frame';
 
 export interface ShopSlot {
@@ -32,6 +35,9 @@ export const SHOP_SLOTS: ShopSlot[] = [
   { id: 'snake.board', game: 'hanzi-snake', name: { en: 'Hanzi Snake · Board', zh: '汉字贪吃蛇 · 棋盘' } },
   { id: 'launch.sky', game: 'pinyin-launcher', name: { en: 'Pinyin Launcher · Sky', zh: '拼音弹弓 · 天空' } },
   { id: 'launch.sling', game: 'pinyin-launcher', name: { en: 'Pinyin Launcher · Slingshot', zh: '拼音弹弓 · 弹弓' } },
+  { id: 'defense.ship', game: 'star-defenders', name: { en: 'Star Defenders · Spaceship', zh: '汉字保卫战 · 飞船' } },
+  { id: 'defense.laser', game: 'star-defenders', name: { en: 'Star Defenders · Laser', zh: '汉字保卫战 · 激光' } },
+  { id: 'defense.sky', game: 'star-defenders', name: { en: 'Star Defenders · Space', zh: '汉字保卫战 · 星空' } },
   { id: 'frame', name: { en: 'Avatar frame', zh: '头像框' } },
 ];
 
@@ -102,6 +108,25 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'sling.bamboo', slot: 'launch.sling', name: { en: 'Bamboo', zh: '竹子弹弓' }, price: 100, level: 1 },
   { id: 'sling.jade', slot: 'launch.sling', name: { en: 'Jade', zh: '翡翠弹弓' }, price: 180, level: 3 },
   { id: 'sling.gold', slot: 'launch.sling', name: { en: 'Golden', zh: '黄金弹弓' }, price: 260, level: 6 },
+
+  // Star Defenders spaceships
+  { id: 'ship.classic', slot: 'defense.ship', name: { en: 'Classic blue', zh: '经典蓝' }, price: 0, level: 1, default: true },
+  { id: 'ship.dragon', slot: 'defense.ship', name: { en: 'Red dragon', zh: '赤龙号' }, price: 120, level: 1 },
+  { id: 'ship.jade', slot: 'defense.ship', name: { en: 'Jade', zh: '翡翠号' }, price: 150, level: 2 },
+  { id: 'ship.panda', slot: 'defense.ship', name: { en: 'Panda', zh: '熊猫号' }, price: 200, level: 3 },
+  { id: 'ship.gold', slot: 'defense.ship', name: { en: 'Golden', zh: '黄金号' }, price: 260, level: 6 },
+
+  // Star Defenders lasers
+  { id: 'laser.blue', slot: 'defense.laser', name: { en: 'Blue beam', zh: '蓝色光束' }, price: 0, level: 1, default: true },
+  { id: 'laser.fire', slot: 'defense.laser', name: { en: 'Fire beam', zh: '火焰光束' }, price: 100, level: 1 },
+  { id: 'laser.jade', slot: 'defense.laser', name: { en: 'Jade orbs', zh: '翡翠光球' }, price: 140, level: 2 },
+  { id: 'laser.star', slot: 'defense.laser', name: { en: 'Shooting stars', zh: '流星弹' }, price: 200, level: 4 },
+
+  // Star Defenders space
+  { id: 'space.deep', slot: 'defense.sky', name: { en: 'Deep space', zh: '深空' }, price: 0, level: 1, default: true },
+  { id: 'space.aurora', slot: 'defense.sky', name: { en: 'Aurora', zh: '极光' }, price: 120, level: 1 },
+  { id: 'space.sunset', slot: 'defense.sky', name: { en: 'Sunset nebula', zh: '晚霞星云' }, price: 160, level: 2 },
+  { id: 'space.lantern', slot: 'defense.sky', name: { en: 'Festival night', zh: '元宵夜' }, price: 220, level: 4 },
 
   // Avatar frames (level rewards are free to claim)
   { id: 'frame.none', slot: 'frame', name: { en: 'No frame', zh: '无边框' }, price: 0, level: 1, default: true },

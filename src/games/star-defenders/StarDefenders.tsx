@@ -12,6 +12,7 @@ import { useProfile } from '@/lib/profile';
 import type { GameProps } from '@/lib/types';
 import type { Word } from '@/data/words';
 import { drawScene } from './draw';
+import type { DefenseSkin } from './skins';
 import { H, POWER_NAME, SHIELDS, ShooterGame, W, type GameEvent } from './game';
 import { BOSS_NAME, MISSIONS, WAVES_PER_RUN, WAVE_NAME, type MissionDef, type Question } from './waves';
 
@@ -25,7 +26,7 @@ const SLUG = 'star-defenders';
 const DIFFICULTY = { lower: 'easy', upper: 'normal', junior: 'hard', senior: 'hard' } as const;
 const SHELL = 'bg-gradient-to-b from-[#0b1030] to-[#2a1650] text-white';
 
-export default function StarDefenders({ settings, onStart, onAnswer, onComplete }: GameProps) {
+export default function StarDefenders({ settings, player, onStart, onAnswer, onComplete }: GameProps) {
   const [mission, setMission] = useState<MissionDef | null>(null);
   const [run, setRun] = useState(0);
   const [over, setOver] = useState<ShooterGame | null>(null);
@@ -72,6 +73,7 @@ export default function StarDefenders({ settings, onStart, onAnswer, onComplete 
           key={run}
           mission={mission}
           sound={settings.sound}
+          skin={{ ship: player.equipped['defense.ship'], laser: player.equipped['defense.laser'], sky: player.equipped['defense.sky'] }}
           onAnswer={(c) => onAnswer?.(c)}
           onOver={finish}
           onRestart={() => play(mission)}
@@ -171,6 +173,7 @@ interface Hud {
 function Play({
   mission,
   sound,
+  skin,
   onAnswer,
   onOver,
   onRestart,
@@ -178,6 +181,7 @@ function Play({
 }: {
   mission: MissionDef;
   sound: boolean;
+  skin: DefenseSkin;
   onAnswer: (correct: boolean) => void;
   onOver: (g: ShooterGame) => void;
   onRestart: () => void;
@@ -185,6 +189,9 @@ function Play({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<ShooterGame | null>(null);
+  // Read by the draw loop without restarting the game.
+  const skinRef = useRef(skin);
+  skinRef.current = skin;
   const [hud, setHud] = useState<Hud | null>(null);
   const [card, setCard] = useState<Card | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
@@ -279,7 +286,7 @@ function Play({
       last = now;
       const s = canvas.width / W;
       ctx.setTransform(s, 0, 0, s, 0, 0);
-      drawScene(ctx, game);
+      drawScene(ctx, game, skinRef.current);
       game.events.splice(0).forEach(handle);
       const b = game.boss;
       const power = (Object.keys(game.powers) as (keyof typeof game.powers)[]).find((k) => game.powers[k] > 0);

@@ -1,4 +1,5 @@
 import { CORE_R, FLIP_TIME, H, POWER_CHAR, W, type Boss, type Enemy, type ShooterGame } from './game';
+import { laserSkin, shipSkin, skySkin, type DefenseSkin, type LaserSkin, type ShipSkin, type SkySkin } from './skins';
 
 /** Drawing for 汉字保卫战. Everything is drawn with shapes, so no image files are needed. */
 const FONT = '"Segoe UI", system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
@@ -15,36 +16,47 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.roundRect(x, y, w, h, r);
 }
 
-function background(ctx: CanvasRenderingContext2D, t: number) {
+function background(ctx: CanvasRenderingContext2D, t: number, sky: SkySkin) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0b1030');
-  g.addColorStop(0.6, '#1a1446');
-  g.addColorStop(1, '#2a1650');
+  g.addColorStop(0, sky.colors[0]);
+  g.addColorStop(0.6, sky.colors[1]);
+  g.addColorStop(1, sky.colors[2]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
   // A soft planet in the corner.
   const p = ctx.createRadialGradient(410, 600, 10, 410, 600, 150);
-  p.addColorStop(0, 'rgba(244,114,182,0.35)');
-  p.addColorStop(1, 'rgba(244,114,182,0)');
+  p.addColorStop(0, `rgba(${sky.glow},0.35)`);
+  p.addColorStop(1, `rgba(${sky.glow},0)`);
   ctx.fillStyle = p;
   ctx.fillRect(250, 440, 230, 280);
   for (const s of STARS) {
     const y = (s.y + t * 30 * s.z) % H;
     ctx.globalAlpha = 0.35 + s.z * 0.5;
-    ctx.fillStyle = '#e0e7ff';
+    ctx.fillStyle = sky.star;
     ctx.fillRect(s.x, y, s.z * 2, s.z * 2);
   }
   ctx.globalAlpha = 1;
 }
 
-function ship(ctx: CanvasRenderingContext2D, game: ShooterGame) {
+function ship(ctx: CanvasRenderingContext2D, game: ShooterGame, skin: ShipSkin) {
   const s = game.ship;
   if (s.invincible > 0 && Math.floor(s.invincible * 12) % 2 === 0) return;
   ctx.save();
   ctx.translate(s.x, s.y);
   ctx.rotate(s.tilt * 0.18);
-  // Engine flame.
-  const f = 12 + Math.sin(game.time * 40) * 4;
+  hull(ctx, 12 + Math.sin(game.time * 40) * 4, skin);
+  ctx.restore();
+  if (s.bubble) {
+    ctx.strokeStyle = 'rgba(103,232,249,0.8)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 32 + Math.sin(game.time * 6) * 2, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+/** The ship itself, drawn around (0, 0). `f` is the length of the engine flame. */
+function hull(ctx: CanvasRenderingContext2D, f: number, skin: ShipSkin) {
   ctx.fillStyle = '#fb923c';
   ctx.beginPath();
   ctx.moveTo(-7, 14);
@@ -58,7 +70,7 @@ function ship(ctx: CanvasRenderingContext2D, game: ShooterGame) {
   ctx.lineTo(4, 14);
   ctx.fill();
   // Wings.
-  ctx.fillStyle = '#0e7490';
+  ctx.fillStyle = skin.wing;
   ctx.beginPath();
   ctx.moveTo(0, -6);
   ctx.lineTo(24, 14);
@@ -70,8 +82,8 @@ function ship(ctx: CanvasRenderingContext2D, game: ShooterGame) {
   ctx.fill();
   // Body.
   const body = ctx.createLinearGradient(-10, 0, 10, 0);
-  body.addColorStop(0, '#a5f3fc');
-  body.addColorStop(1, '#22d3ee');
+  body.addColorStop(0, skin.body[0]);
+  body.addColorStop(1, skin.body[1]);
   ctx.fillStyle = body;
   ctx.beginPath();
   ctx.moveTo(0, -26);
@@ -79,8 +91,8 @@ function ship(ctx: CanvasRenderingContext2D, game: ShooterGame) {
   ctx.lineTo(-9, 16);
   ctx.quadraticCurveTo(-12, -6, 0, -26);
   ctx.fill();
-  // Red emblem with 中.
-  ctx.fillStyle = '#dc2626';
+  // Emblem with a character.
+  ctx.fillStyle = skin.emblem;
   ctx.beginPath();
   ctx.arc(0, 2, 7, 0, Math.PI * 2);
   ctx.fill();
@@ -88,20 +100,55 @@ function ship(ctx: CanvasRenderingContext2D, game: ShooterGame) {
   ctx.font = `900 10px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('中', 0, 2.5);
+  ctx.fillText(skin.mark, 0, 2.5);
   // Cockpit.
-  ctx.fillStyle = '#1e3a8a';
+  ctx.fillStyle = skin.cockpit;
   ctx.beginPath();
   ctx.ellipse(0, -11, 3.5, 6, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.restore();
-  if (s.bubble) {
-    ctx.strokeStyle = 'rgba(103,232,249,0.8)';
-    ctx.lineWidth = 2.5;
+}
+
+/** One of the player's shots, its head at (x, y). */
+function laser(ctx: CanvasRenderingContext2D, x: number, y: number, vx: number, vy: number, skin: LaserSkin) {
+  ctx.strokeStyle = skin.color;
+  ctx.fillStyle = skin.color;
+  ctx.lineCap = 'round';
+  ctx.lineWidth = skin.shape === 'beam' ? 4 : 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x - vx * 0.022, y - vy * 0.022);
+  ctx.stroke();
+  if (skin.shape === 'orb') {
     ctx.beginPath();
-    ctx.arc(s.x, s.y, 32 + Math.sin(game.time * 6) * 2, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (skin.shape === 'star') {
+    ctx.beginPath();
+    for (let k = 0; k < 10; k++) {
+      const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
+      const r = k % 2 ? 3.5 : 8;
+      ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+    }
+    ctx.fill();
   }
+}
+
+/** Shop preview: a small patch of sky with the ship firing. */
+export function drawPreview(ctx: CanvasRenderingContext2D, w: number, h: number, skin: DefenseSkin) {
+  // Show the planet corner of the sky, scaled down to the card.
+  const s = Math.max(w / 300, h / 180);
+  ctx.save();
+  ctx.scale(s, s);
+  ctx.translate(-(W - w / s), -(H - h / s - 20));
+  background(ctx, 0, skySkin(skin.sky));
+  ctx.restore();
+  const shot = laserSkin(skin.laser);
+  for (const [dx, y] of [[0, 14], [0, 40]]) laser(ctx, w / 2 + dx, y, 0, -620, shot);
+  ctx.save();
+  ctx.translate(w / 2, h - 36);
+  ctx.scale(1.25, 1.25);
+  hull(ctx, 13, shipSkin(skin.ship));
+  ctx.restore();
 }
 
 /** A word plate. Always upright, so it can be read while the enemy moves. `sx` squashes it during a flip. */
@@ -449,8 +496,8 @@ function healthBar(ctx: CanvasRenderingContext2D, b: Boss) {
   ctx.fill();
 }
 
-export function drawScene(ctx: CanvasRenderingContext2D, game: ShooterGame) {
-  background(ctx, game.time);
+export function drawScene(ctx: CanvasRenderingContext2D, game: ShooterGame, skin: DefenseSkin = {}) {
+  background(ctx, game.time, skySkin(skin.sky));
   if (game.powers.slow > 0) {
     ctx.fillStyle = 'rgba(56,189,248,0.08)';
     ctx.fillRect(0, 0, W, H);
@@ -474,15 +521,8 @@ export function drawScene(ctx: CanvasRenderingContext2D, game: ShooterGame) {
   }
 
   // Player lasers.
-  ctx.strokeStyle = '#67e8f9';
-  ctx.lineWidth = 4;
-  ctx.lineCap = 'round';
-  for (const s of game.shots) {
-    ctx.beginPath();
-    ctx.moveTo(s.x, s.y);
-    ctx.lineTo(s.x - s.vx * 0.022, s.y - s.vy * 0.022);
-    ctx.stroke();
-  }
+  const shot = laserSkin(skin.laser);
+  for (const s of game.shots) laser(ctx, s.x, s.y, s.vx, s.vy, shot);
   // Enemy bullets: glowing pink orbs.
   for (const b of game.enemyShots) {
     ctx.fillStyle = 'rgba(244,114,182,0.35)';
@@ -495,7 +535,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, game: ShooterGame) {
     ctx.fill();
   }
 
-  if (game.phase !== 'over' || game.won) ship(ctx, game);
+  if (game.phase !== 'over' || game.won) ship(ctx, game, shipSkin(skin.ship));
 
   for (const p of game.sparks) {
     ctx.globalAlpha = Math.max(0, p.life / p.max);

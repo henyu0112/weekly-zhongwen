@@ -1,83 +1,124 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Check, Coins, Lock, Sparkles, Trophy, UserRound } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Check, Coins, LayoutGrid, Lock, Search, Sparkles, Trophy, UserRound, X } from 'lucide-react';
 import { Avatar } from './Avatar';
 import { GameArt } from './GameArt';
-import { getGame } from '@/games/catalog';
+import { getGame, isPlayable } from '@/games/catalog';
 import { SkinPreview } from '@/games/hanzi-slash/SkinPreview';
 import { PopSkinPreview } from '@/games/word-pop/skins';
 import { SnakePreview } from '@/games/hanzi-snake/skins';
 import { LaunchPreview } from '@/games/pinyin-launcher/skins';
-import { SHOP_ITEMS, SHOP_SLOTS, type ShopItem } from '@/data/shop';
+import { DefensePreview } from '@/games/star-defenders/skins';
+import { SHOP_ITEMS, SHOP_SLOTS, type ShopItem, type ShopSlot, type SlotId } from '@/data/shop';
+import { FEATURES } from '@/lib/config';
 import { levelFromXp } from '@/lib/economy';
 import { loc, useT } from '@/lib/i18n';
 import { useProfile } from '@/lib/profile';
 import { buyItem, equipItem, equippedAll, isOwned } from '@/lib/shop';
 
+const ALL = 'all';
 const GENERAL = 'general';
-const TAB_KEY = 'wz.shopTab';
+const GROUP_KEY = 'wz.shopTab';
+type Status = 'all' | 'canBuy' | 'owned';
 
-/** One tab per game that has items, then site-wide items (avatar frames). */
-const TABS = [...new Set(SHOP_SLOTS.map((s) => s.game ?? GENERAL))].sort((a, b) =>
-  a === GENERAL ? 1 : b === GENERAL ? -1 : 0,
-);
+/** One group per game that has items, then site-wide items (avatar frames). */
+const groupOf = (s: ShopSlot) => s.game ?? GENERAL;
+const GROUPS = [...new Set(SHOP_SLOTS.map(groupOf))]
+  .filter((id) => {
+    const game = getGame(id);
+    return !game || isPlayable(game, FEATURES.devTools);
+  })
+  .sort((a, b) => (a === GENERAL ? 1 : b === GENERAL ? -1 : 0));
 
-const slotsIn = (tab: string) => SHOP_SLOTS.filter((s) => (s.game ?? GENERAL) === tab);
+const slotsIn = (group: string) => SHOP_SLOTS.filter((s) => groupOf(s) === group);
+const itemsIn = (group: string) => slotsIn(group).flatMap((s) => SHOP_ITEMS.filter((i) => i.slot === s.id));
+/** The tab or heading already names the game, so a slot shows just its item type. */
+const typeName = (name: string) => name.split(' · ').pop()!;
+
+/** Which preview draws a slot's items. A new game adds one line here. */
+const PREVIEWS: Record<string, (props: { itemId: string }) => React.ReactNode> = {
+  slash: SkinPreview,
+  pop: PopSkinPreview,
+  snake: SnakePreview,
+  launch: LaunchPreview,
+  defense: DefensePreview,
+};
 
 export function ShopView() {
   const { t, locale } = useT();
   const p = useProfile();
   const level = levelFromXp(p.xp);
   const equipped = equippedAll(p);
+  const [group, setGroup] = useState(ALL);
+  const [type, setType] = useState<SlotId | typeof ALL>(ALL);
+  const [status, setStatus] = useState<Status>('all');
+  const [query, setQuery] = useState('');
   const [pending, setPending] = useState<string | null>(null);
-  const [tab, setTab] = useState(TABS[0]);
-  const tabsRef = useRef<HTMLDivElement>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  // On phones the tab row scrolls sideways: keep the chosen tab in view.
-  useEffect(() => {
-    const row = tabsRef.current;
-    const el = row?.querySelector<HTMLElement>('[aria-selected="true"]');
-    if (row && el) row.scrollTo({ left: el.offsetLeft - row.clientWidth / 2 + el.offsetWidth / 2, behavior: 'smooth' });
-  }, [tab]);
-
-  // Come back to the same tab after visiting another page.
+  // Come back to the same game after visiting another page.
   useEffect(() => {
     try {
-      const saved = window.sessionStorage.getItem(TAB_KEY);
-      if (saved && TABS.includes(saved)) setTab(saved);
+      const saved = window.sessionStorage.getItem(GROUP_KEY);
+      if (saved && GROUPS.includes(saved)) setGroup(saved);
     } catch {
       /* storage unavailable */
     }
   }, []);
-  const chooseTab = (id: string) => {
-    setTab(id);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3000);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const chooseGroup = (id: string) => {
+    setGroup(id);
+    setType(ALL);
     setPending(null);
     try {
-      window.sessionStorage.setItem(TAB_KEY, id);
+      window.sessionStorage.setItem(GROUP_KEY, id);
     } catch {
       /* storage unavailable */
     }
   };
-  const tabLabel = (id: string) => {
+  const clear = () => {
+    chooseGroup(ALL);
+    setStatus('all');
+    setQuery('');
+  };
+
+  const groupName = (id: string) => {
     const game = id === GENERAL ? undefined : getGame(id);
     return game ? loc(game.title, locale) : t('shop.general');
   };
-  /** Items in a tab you could buy right now (unlocked, affordable, not owned). */
-  const buyable = (id: string) =>
-    SHOP_ITEMS.filter(
-      (i) => slotsIn(id).some((s) => s.id === i.slot) && !isOwned(p, i) && !i.earned && level >= i.level && p.coins >= i.price,
-    ).length;
-  const [notice, setNotice] = useState<string | null>(null);
+  const canGet = (i: ShopItem) => !isOwned(p, i) && !i.earned && level >= i.level && p.coins >= i.price;
 
-  const confirmBuy = (item: ShopItem) => {
-    const res = buyItem(item.id);
-    setPending(null);
-    if (res.ok) setNotice(`${loc(item.name, locale)} · ${t('shop.done')}`);
+  /** Search matches the item, its type and its game, in either language. */
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (item: ShopItem) => {
+    if (status === 'canBuy' && !canGet(item)) return false;
+    if (status === 'owned' && !isOwned(p, item)) return false;
+    if (!words.length) return true;
+    const slot = SHOP_SLOTS.find((s) => s.id === item.slot)!;
+    const game = slot.game ? getGame(slot.game) : undefined;
+    const text = [item.name.en, item.name.zh, slot.name.en, slot.name.zh, game?.title.en, game?.title.zh, game?.pinyin]
+      .join(' ')
+      .toLowerCase();
+    return words.every((w) => text.includes(w));
   };
 
+  const shownGroups = group === ALL ? GROUPS : [group];
+  const results = shownGroups.map((id) => ({
+    id,
+    items: itemsIn(id).filter((i) => (type === ALL || i.slot === type) && matches(i)),
+  }));
+  const total = results.reduce((n, r) => n + r.items.length, 0);
+  /** With nothing narrowed down, each game is one sideways row, so the page stays short as games are added. */
+  const shelves = group === ALL && status === 'all' && !words.length;
+
   const action = (item: ShopItem) => {
-    const base = 'inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-4 text-sm font-extrabold';
+    const base = 'inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-full px-3 text-center text-sm font-extrabold';
     if (equipped[item.slot] === item.id) {
       return (
         <span className={`${base} bg-soft text-brand`}>
@@ -95,7 +136,7 @@ export function ShopView() {
     if (item.earned) {
       return (
         <span className={`${base} bg-soft text-muted`}>
-          <Trophy className="size-4" aria-hidden /> {loc(item.earned, locale)}
+          <Trophy className="size-4 shrink-0" aria-hidden /> {loc(item.earned, locale)}
         </span>
       );
     }
@@ -112,7 +153,14 @@ export function ShopView() {
     if (pending === item.id) {
       return (
         <div className="grid w-full grid-cols-2 gap-2">
-          <button type="button" onClick={() => confirmBuy(item)} className={`${base} bg-brand text-brand-fg`}>
+          <button
+            type="button"
+            onClick={() => {
+              setPending(null);
+              if (buyItem(item.id).ok) setNotice(`${loc(item.name, locale)} · ${t('shop.done')}`);
+            }}
+            className={`${base} bg-brand text-brand-fg`}
+          >
             {t('shop.confirm')}
           </button>
           <button type="button" onClick={() => setPending(null)} className={`${base} border border-line hover:bg-soft`}>
@@ -122,21 +170,72 @@ export function ShopView() {
       );
     }
     return (
-      <button
-        type="button"
-        onClick={() => {
-          setNotice(null);
-          setPending(item.id);
-        }}
-        className={`${base} bg-brand text-brand-fg`}
-      >
+      <button type="button" onClick={() => setPending(item.id)} className={`${base} bg-brand text-brand-fg`}>
         {item.price === 0 ? t('shop.claim') : t('shop.buy')}
       </button>
     );
   };
 
+  const card = (item: ShopItem, inShelf: boolean) => {
+    const Preview = PREVIEWS[item.slot.split('.')[0]];
+    const slot = SHOP_SLOTS.find((s) => s.id === item.slot)!;
+    return (
+      <article
+        key={item.id}
+        className={`glow flex flex-col overflow-hidden rounded-2xl border border-line bg-surface ${
+          inShelf ? 'w-48 shrink-0 snap-start' : ''
+        }`}
+      >
+        <div className="h-24 bg-soft">
+          {item.slot === 'frame' ? (
+            <div className="grid h-full place-items-center">
+              <Avatar char={p.avatar} frame={item.id} size="md" />
+            </div>
+          ) : (
+            Preview && <Preview itemId={item.id} />
+          )}
+        </div>
+        <div className="flex flex-1 flex-col gap-2 p-3">
+          <div>
+            <p className="text-xs font-bold text-muted">{typeName(loc(slot.name, locale))}</p>
+            <h3 className="font-extrabold leading-snug">{loc(item.name, locale)}</h3>
+          </div>
+          <p className="mt-auto flex items-center gap-1 text-sm font-black">
+            {item.earned ? (
+              t('shop.earned')
+            ) : item.price === 0 ? (
+              t('shop.free')
+            ) : (
+              <>
+                <Coins className="size-4 text-amber-500" aria-hidden /> {item.price}
+              </>
+            )}
+          </p>
+          {action(item)}
+        </div>
+      </article>
+    );
+  };
+
+  const groupIcon = (id: string, size = 'size-8') => {
+    const game = id === GENERAL || id === ALL ? undefined : getGame(id);
+    return (
+      <span
+        aria-hidden
+        className={`grid ${size} shrink-0 place-items-center rounded-full ${game ? `bg-gradient-to-br ${game.gradient}` : 'bg-soft text-brand'}`}
+      >
+        {game ? <GameArt slug={game.slug} className="size-6" /> : id === ALL ? <LayoutGrid className="size-4" /> : <UserRound className="size-4" />}
+      </span>
+    );
+  };
+
+  const chip = (active: boolean) =>
+    `inline-flex min-h-10 shrink-0 items-center rounded-full border px-4 text-sm font-extrabold transition-colors ${
+      active ? 'border-brand bg-brand text-brand-fg' : 'border-line bg-surface hover:bg-soft'
+    }`;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black">{t('shop.title')}</h1>
@@ -159,104 +258,148 @@ export function ShopView() {
       </header>
 
       <p className="rounded-2xl bg-soft px-4 py-3 text-sm font-bold">{t('shop.howToEarn')}</p>
-      {notice && (
-        <p role="status" className="flex items-center gap-2 rounded-2xl bg-good/15 px-4 py-3 text-sm font-extrabold text-good">
-          <Check className="size-4" aria-hidden strokeWidth={3} /> {notice}
-        </p>
-      )}
 
-      <div
-        ref={tabsRef}
-        role="tablist"
-        aria-label={t('shop.tabs')}
-        className="relative -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden"
-      >
-        {TABS.map((id) => {
-          const active = tab === id;
-          const game = id === GENERAL ? undefined : getGame(id);
-          const count = buyable(id);
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={active}
-              aria-controls="shop-panel"
-              onClick={() => chooseTab(id)}
-              className={`relative inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-4 text-sm font-extrabold transition-colors ${
-                active ? 'border-brand bg-brand text-brand-fg' : 'border-line bg-surface hover:bg-soft'
-              }`}
-            >
-              <span
-                aria-hidden
-                className={`grid size-9 place-items-center rounded-full ${game ? `bg-gradient-to-br ${game.gradient}` : 'bg-soft text-brand'}`}
+      <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+        {/* Wide screens: a list of games down the side, which scrolls once it gets long. */}
+        <nav
+          aria-label={t('shop.tabs')}
+          className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] space-y-1 overflow-y-auto rounded-3xl border border-line bg-surface p-2 lg:block"
+        >
+          {[ALL, ...GROUPS].map((id) => {
+            const items = id === ALL ? GROUPS.flatMap(itemsIn) : itemsIn(id);
+            const ready = items.filter(canGet).length;
+            const active = group === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-current={active ? 'true' : undefined}
+                onClick={() => chooseGroup(id)}
+                className={`flex w-full items-center gap-2 rounded-2xl p-2 text-left ${active ? 'bg-brand text-brand-fg' : 'hover:bg-soft'}`}
               >
-                {game ? <GameArt slug={game.slug} className="size-7" /> : <UserRound className="size-5" />}
-              </span>
-              {tabLabel(id)}
-              {count > 0 && (
-                <span
-                  className="grid min-w-5 place-items-center rounded-full bg-amber-400 px-1.5 text-xs font-black text-slate-900"
-                  aria-label={t('shop.canBuy', { n: count })}
-                  title={t('shop.canBuy', { n: count })}
-                >
-                  {count}
+                {groupIcon(id)}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-extrabold">{id === ALL ? t('shop.allItems') : groupName(id)}</span>
+                  <span className={`block text-xs font-bold ${active ? 'opacity-80' : 'text-muted'}`}>
+                    {t('shop.ownedCount', { n: items.filter((i) => isOwned(p, i)).length, total: items.length })}
+                  </span>
                 </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
+                {ready > 0 && (
+                  <span
+                    className="grid min-w-5 place-items-center rounded-full bg-amber-400 px-1.5 text-xs font-black text-slate-900"
+                    title={t('shop.canBuy', { n: ready })}
+                  >
+                    {ready}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
-      <div id="shop-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-6">
-      {slotsIn(tab).map((slot) => (
-        <section key={slot.id} aria-labelledby={`slot-${slot.id}`}>
-          <h2 id={`slot-${slot.id}`} className="mb-3 text-xl font-extrabold">
-            {/* The tab already names the game, so show just the item type. */}
-            {loc(slot.name, locale).split(' · ').pop()}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {SHOP_ITEMS.filter((i) => i.slot === slot.id).map((item) => (
-              <article key={item.id} className="flex flex-col overflow-hidden rounded-3xl border border-line bg-surface">
-                <div className="h-28 bg-soft">
-                  {item.slot === 'frame' ? (
-                    <div className="grid h-full place-items-center">
-                      <Avatar char={p.avatar} frame={item.id} size="md" />
-                    </div>
-                  ) : item.slot.startsWith('launch.') ? (
-                    <LaunchPreview itemId={item.id} />
-                  ) : item.slot.startsWith('snake.') ? (
-                    <SnakePreview itemId={item.id} />
-                  ) : item.slot.startsWith('pop.') ? (
-                    <PopSkinPreview itemId={item.id} />
-                  ) : (
-                    <SkinPreview itemId={item.id} />
+        <div className="min-w-0 space-y-5">
+          <div className="space-y-3">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <label className="relative flex-1">
+                <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t('shop.search')}
+                  aria-label={t('shop.search')}
+                  className="min-h-11 w-full rounded-full border border-line bg-surface pl-11 pr-4 font-bold"
+                />
+              </label>
+              {/* Phones: a drop-down takes the same room however many games there are. */}
+              <select
+                value={group}
+                onChange={(e) => chooseGroup(e.target.value)}
+                aria-label={t('shop.tabs')}
+                className="min-h-11 rounded-full border border-line bg-surface px-4 font-extrabold lg:hidden"
+              >
+                <option value={ALL}>{t('shop.allItems')}</option>
+                {GROUPS.map((id) => (
+                  <option key={id} value={id}>
+                    {groupName(id)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {(['all', 'canBuy', 'owned'] as const).map((s) => (
+                <button key={s} type="button" aria-pressed={status === s} onClick={() => setStatus(s)} className={chip(status === s)}>
+                  {t(s === 'all' ? 'shop.filterAll' : s === 'canBuy' ? 'shop.filterCanBuy' : 'shop.filterOwned')}
+                </button>
+              ))}
+              {group !== ALL && slotsIn(group).length > 1 && (
+                <>
+                  <span aria-hidden className="mx-1 hidden w-px self-stretch bg-line sm:block" />
+                  {slotsIn(group).map((s) => (
+                    <button
+                      key={s.id}
+                      type="button"
+                      aria-pressed={type === s.id}
+                      onClick={() => setType(type === s.id ? ALL : s.id)}
+                      className={chip(type === s.id)}
+                    >
+                      {typeName(loc(s.name, locale))}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          </div>
+
+          <p aria-live="polite" className="sr-only">
+            {t('shop.results', { n: total })}
+          </p>
+          {total === 0 && (
+            <div className="rounded-3xl border border-line bg-surface p-8 text-center">
+              <p className="font-bold text-muted">{t('shop.empty')}</p>
+              <button type="button" onClick={clear} className={`${chip(false)} mt-3`}>
+                {t('shop.clear')}
+              </button>
+            </div>
+          )}
+
+          {results
+            .filter((r) => r.items.length > 0)
+            .map((r) => (
+              <section key={r.id} aria-labelledby={`group-${r.id}`}>
+                <div className="mb-3 flex items-center gap-2">
+                  {groupIcon(r.id)}
+                  <h2 id={`group-${r.id}`} className="text-xl font-extrabold">
+                    {groupName(r.id)}
+                  </h2>
+                  <span className="text-sm font-bold text-muted">{t('shop.results', { n: r.items.length })}</span>
+                  {shelves && (
+                    <button type="button" onClick={() => chooseGroup(r.id)} className="ml-auto text-sm font-extrabold text-brand">
+                      {t('shop.seeAll')}
+                    </button>
                   )}
                 </div>
-                <div className="flex flex-1 flex-col gap-3 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-extrabold">{loc(item.name, locale)}</h3>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-sm font-black">
-                      {item.earned ? (
-                        t('shop.earned')
-                      ) : item.price === 0 ? (
-                        t('shop.free')
-                      ) : (
-                        <>
-                          <Coins className="size-4 text-amber-500" aria-hidden /> {item.price}
-                        </>
-                      )}
-                    </span>
-                  </div>
-                  <div className="mt-auto">{action(item)}</div>
-                </div>
-              </article>
+                {shelves ? (
+                  <div className="relative flex snap-x gap-3 overflow-x-auto pb-2">{r.items.map((i) => card(i, true))}</div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">{r.items.map((i) => card(i, false))}</div>
+                )}
+              </section>
             ))}
-          </div>
-        </section>
-      ))}
+        </div>
       </div>
+
+      {notice && (
+        <p
+          role="status"
+          className="fixed left-1/2 top-24 z-50 flex w-max max-w-[92vw] -translate-x-1/2 items-center gap-2 rounded-full border border-line bg-surface px-4 py-3 text-sm font-extrabold text-good shadow-xl"
+        >
+          <Check className="size-4" aria-hidden strokeWidth={3} /> {notice}
+          <button type="button" onClick={() => setNotice(null)} aria-label={t('shop.cancel')} className="text-muted">
+            <X className="size-4" aria-hidden />
+          </button>
+        </p>
+      )}
     </div>
   );
 }
