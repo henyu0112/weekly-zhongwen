@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { TOPICS, type GameMeta } from '@/games/catalog';
 import { formatDate, loc, useT } from '@/lib/i18n';
 import { levelRangeText } from '@/lib/levels';
+import { CardScene, hasScene } from './CardScene';
 import { GameArt } from './GameArt';
 import { TopicIcon } from './TopicIcon';
 
@@ -18,17 +19,21 @@ export function GameCard({ game, featured = false }: { game: GameMeta; featured?
       }`}
     >
       <div
-        className={`relative grid place-items-center bg-gradient-to-br ${game.gradient} ${
+        className={`relative grid place-items-center overflow-hidden bg-gradient-to-br ${game.gradient} ${
           featured ? 'h-44 md:h-auto md:w-2/5' : 'h-32'
         }`}
       >
-        <GameArt
-          slug={game.slug}
-          className={`transition-transform group-hover:scale-110 ${featured ? 'size-32 md:size-44' : 'size-24'}`}
-        />
+        {hasScene(game.slug) ? (
+          <CardScene slug={game.slug} className="absolute inset-0 h-full w-full transition-transform duration-500 group-hover:scale-105" />
+        ) : (
+          <GameArt
+            slug={game.slug}
+            className={`transition-transform group-hover:scale-110 ${featured ? 'size-32 md:size-44' : 'size-24'}`}
+          />
+        )}
         <span
           className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-xs font-extrabold ${
-            game.playable ? 'bg-white text-emerald-700' : 'bg-black/40 text-white'
+            game.playable ? 'bg-white text-emerald-700 shadow' : 'bg-black/40 text-white'
           }`}
         >
           {game.playable ? t('game.playable') : t('game.soon')}

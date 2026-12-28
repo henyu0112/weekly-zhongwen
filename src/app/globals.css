@@ -334,3 +334,65 @@ ruby rt {
   from { stroke-dashoffset: 620; }
   to { stroke-dashoffset: 0; }
 }
+
+/* ---------- Scrollbars: an ink stroke by day, lantern light by night ---------- */
+:root {
+  --scroll-thumb: #7f9fd6;
+  --scroll-thumb-hover: #1f5fd1;
+  --scroll-track: #e3ebf8;
+}
+[data-theme='dark'] {
+  --scroll-thumb: #9a7a55;
+  --scroll-thumb-hover: #f0b458;
+  --scroll-track: #16203d;
+}
+::-webkit-scrollbar {
+  width: 12px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--scroll-track);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 2px solid var(--scroll-track);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scroll-thumb-hover);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+/* Firefox has no ::-webkit-scrollbar; these would override the rules above elsewhere. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+  }
+}
+
+/* ---------- Ink-painting game cards (experiment) ---------- */
+.card-scene {
+  --scene-ink: #35507f;
+  --scene-sun: #e8745a;
+  --scene-snake: #2f7a62;
+  --scene-scale: #bfe3cf;
+  --scene-stroke: #1f2d4d;
+  --scene-water: #9cc3d5;
+  --scene-bubble: rgba(255, 255, 255, 0.72);
+  --scene-text: #1f2d4d;
+  background: linear-gradient(180deg, #fbf5e8, #efe6d2);
+}
+[data-theme='dark'] .card-scene {
+  --scene-ink: #8ea4e0;
+  --scene-sun: #f6e3a8;
+  --scene-snake: #4fb391;
+  --scene-scale: #0f3b32;
+  --scene-stroke: #e8f0ff;
+  --scene-water: #3a5a8c;
+  --scene-bubble: rgba(150, 180, 255, 0.22);
+  --scene-text: #f4f7ff;
+  background: linear-gradient(180deg, #172247, #2a2650);
+}
