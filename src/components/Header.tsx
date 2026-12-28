@@ -106,7 +106,7 @@ export function Header() {
       className={`sticky top-0 z-40 border-b transition-[background-color,border-color,box-shadow] duration-300 ${
         scrolled
           ? 'border-line bg-bg/75 shadow-[0_6px_24px_-12px_rgba(15,40,90,0.35)] backdrop-blur-lg'
-          : 'border-transparent bg-bg'
+          : 'border-transparent bg-transparent'
       }`}
     >
       <div

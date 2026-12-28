@@ -4,27 +4,10 @@ import Link from 'next/link';
 import { ArrowRight, CalendarDays, Layers, ListChecks, Smartphone, Star } from 'lucide-react';
 import { QuestList } from './DailyQuests';
 import { GameCard } from './GameCard';
+import { HomeHero } from './HomeHero';
 import { FEATURES } from '@/lib/config';
 import { useT } from '@/lib/i18n';
 import { useReleasedGames } from '@/lib/games';
-
-/** Decorative row of character tiles for the hero. */
-function HeroTiles() {
-  const tiles = ['每', '周', '中', '文'];
-  return (
-    <div aria-hidden className="mb-6 flex justify-center gap-2.5 sm:gap-3">
-      {tiles.map((ch, i) => (
-        <span
-          key={ch}
-          className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-700 text-3xl font-black text-white shadow-lg shadow-blue-900/20 sm:size-16 sm:text-4xl"
-          style={{ transform: `rotate(${[-6, 4, -3, 6][i]}deg) translateY(${[0, -6, 2, -4][i]}px)` }}
-        >
-          {ch}
-        </span>
-      ))}
-    </div>
-  );
-}
 
 export function HomeView() {
   const { t } = useT();
@@ -39,16 +22,10 @@ export function HomeView() {
 
   return (
     <div className="space-y-14">
-      <section className="text-center">
-        <HeroTiles />
-        <h1 className="text-4xl font-black leading-tight sm:text-5xl md:text-6xl">
-          <span className="text-brand">{t('home.hero.title')}</span>
-        </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-muted">{t('home.hero.sub')}</p>
-      </section>
+      <HomeHero />
 
       {featured && (
-        <section aria-labelledby="this-week">
+        <section aria-labelledby="this-week" className="reveal">
           <h2 id="this-week" className="mb-4 flex items-center gap-2 text-xl font-extrabold">
             <Star className="size-5 fill-amber-400 text-amber-500" aria-hidden /> {t('home.thisWeek')}
           </h2>
@@ -57,7 +34,7 @@ export function HomeView() {
       )}
 
       {FEATURES.quests && (
-        <section aria-labelledby="quests">
+        <section aria-labelledby="quests" className="reveal">
           <div className="mb-4 flex items-end justify-between">
             <h2 id="quests" className="flex items-center gap-2 text-xl font-extrabold">
               <ListChecks className="size-5 text-brand" aria-hidden /> {t('quest.title')}
@@ -70,13 +47,13 @@ export function HomeView() {
         </section>
       )}
 
-      <section aria-labelledby="how">
+      <section aria-labelledby="how" className="reveal">
         <h2 id="how" className="mb-4 text-xl font-extrabold">
           {t('home.how.title')}
         </h2>
         <div className="grid gap-4 sm:grid-cols-3">
           {steps.map(({ Icon, title, desc }) => (
-            <div key={title} className="rounded-3xl border border-line bg-surface p-5">
+            <div key={title} className="glow rounded-3xl border border-line bg-surface/80 p-5 backdrop-blur-sm">
               <span className="grid size-12 place-items-center rounded-2xl bg-soft text-brand">
                 <Icon className="size-6" aria-hidden strokeWidth={2} />
               </span>
@@ -88,7 +65,7 @@ export function HomeView() {
       </section>
 
       {past.length > 0 && (
-        <section aria-labelledby="past">
+        <section aria-labelledby="past" className="reveal">
           <div className="mb-4 flex items-end justify-between">
             <h2 id="past" className="text-xl font-extrabold">
               {t('home.recent')}

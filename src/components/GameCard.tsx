@@ -13,7 +13,7 @@ export function GameCard({ game, featured = false }: { game: GameMeta; featured?
   return (
     <Link
       href={`/games/${game.slug}/`}
-      className={`group flex overflow-hidden rounded-3xl border border-line bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${
+      className={`glow group flex overflow-hidden rounded-3xl border border-line bg-surface/85 backdrop-blur-sm shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg ${
         featured ? 'flex-col md:flex-row' : 'flex-col'
       }`}
     >

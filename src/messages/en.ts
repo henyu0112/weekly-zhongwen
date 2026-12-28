@@ -22,6 +22,8 @@ export const en = {
   'home.hero.title': 'Play. Learn. Repeat.',
   'home.hero.sub': 'A new Chinese learning mini-game arrives every week, from Standard 1 up to Form 5.',
   'home.thisWeek': "This week's game",
+  'home.ink.label': 'Word of the week',
+  'home.ink.listen': 'Listen to {word}',
   'home.playNow': 'Play now',
   'home.recent': 'Past games',
   'home.viewAll': 'View all games',

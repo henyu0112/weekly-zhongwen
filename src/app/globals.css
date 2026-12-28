@@ -206,3 +206,131 @@ ruby rt {
 .pop-drift {
   animation: pop-drift var(--t) linear var(--d) infinite;
 }
+
+/* ---------- Scenery: the ink-painting background (experiment) ---------- */
+.scenery {
+  --mx: 0;
+  --my: 0;
+  --scroll: 0;
+  --ink: #3b5b93;
+  --orb: #f26b4e;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #e9f2ff 0%, #f6f7fb 45%, #fdf3e7 100%);
+}
+[data-theme='dark'] .scenery {
+  --ink: #5a62b8;
+  --orb: #ffe7ae;
+  background:
+    radial-gradient(1px 1px at 20% 15%, #fff8, transparent 60%),
+    radial-gradient(1px 1px at 65% 8%, #fff6, transparent 60%),
+    radial-gradient(1px 1px at 82% 30%, #fff5, transparent 60%),
+    radial-gradient(1px 1px at 38% 34%, #fff4, transparent 60%),
+    radial-gradient(1.5px 1.5px at 8% 48%, #fff5, transparent 60%),
+    radial-gradient(120% 55% at 50% 108%, rgba(255, 158, 72, 0.3), transparent 70%),
+    radial-gradient(70% 50% at 8% 30%, rgba(124, 92, 214, 0.22), transparent 70%),
+    linear-gradient(180deg, #080f26 0%, #121a3d 45%, #2a2350 80%, #43294a 100%);
+}
+/* The sun (moon at night) travels across the sky as you scroll. */
+.scenery-orb {
+  position: absolute;
+  top: 12%;
+  right: 9%;
+  width: clamp(56px, 9vw, 120px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--orb);
+  opacity: 0.5;
+  box-shadow: 0 0 60px 20px color-mix(in srgb, var(--orb) 35%, transparent);
+  transform: translate(calc(var(--scroll) * -55vw + var(--mx) * -18px), calc(var(--scroll) * 28vh + var(--my) * -14px));
+}
+.scenery-mist {
+  position: absolute;
+  left: -20%;
+  width: 140%;
+  height: 22vh;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #fff, transparent);
+  animation: mist 26s ease-in-out infinite alternate;
+}
+[data-theme='dark'] .scenery-mist {
+  background: radial-gradient(closest-side, #6f8fd0, transparent);
+  opacity: 0.18;
+}
+.scenery-mist-a { bottom: 14vh; }
+.scenery-mist-b { top: 30vh; animation-delay: -13s; opacity: 0.7; }
+@keyframes mist {
+  from { translate: -6% 0; }
+  to { translate: 6% 0; }
+}
+/* Nearer ridges move further, which gives depth. */
+.scenery-ridge {
+  position: absolute;
+  left: -4%;
+  width: 108%;
+  bottom: -6vh;
+  height: clamp(170px, 38vh, 380px);
+}
+.scenery-ridge-0 { opacity: 0.2; transform: translate(calc(var(--mx) * -10px), calc((1 - var(--scroll)) * 1vh + var(--my) * -4px)); }
+.scenery-ridge-1 { opacity: 0.26; transform: translate(calc(var(--mx) * -24px), calc((1 - var(--scroll)) * 4vh + var(--my) * -8px)); }
+.scenery-ridge-2 { opacity: 0.32; transform: translate(calc(var(--mx) * -44px), calc((1 - var(--scroll)) * 8vh + var(--my) * -12px)); }
+.scenery-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Game pages: keep the colours, drop the movement. */
+.scenery-quiet .scenery-mist { animation: none; }
+.scenery-quiet .scenery-canvas { display: none; }
+
+/* Cards: a soft light follows the cursor. */
+.glow { position: relative; }
+.glow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(260px circle at var(--px, 50%) var(--py, 50%), color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.glow:hover::after { opacity: 1; }
+
+/* Sections rise into place as they scroll into view (browsers without support just show them). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+@keyframes reveal {
+  from { opacity: 0; translate: 0 36px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+/* Home hero: the week's word written straight onto the page. */
+.hero-char {
+  display: inline-block;
+  font-family: 'KaiTi', 'STKaiti', 'Kaiti SC', '楷体', 'Noto Serif SC', serif;
+  translate: calc(var(--mx, 0) * var(--depth) * 1px) calc(var(--my, 0) * var(--depth) * 1px);
+  transition: translate 0.2s ease-out, scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), rotate 0.25s;
+}
+.hero-char:hover { scale: 1.1; rotate: -4deg; }
+.brush-line path {
+  stroke-dasharray: 620;
+  animation: brush 1.3s ease-out 0.3s both;
+}
+@keyframes brush {
+  from { stroke-dashoffset: 620; }
+  to { stroke-dashoffset: 0; }
+}

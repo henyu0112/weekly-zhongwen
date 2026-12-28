@@ -3,6 +3,7 @@ import './globals.css';
 import { Providers } from '@/components/Providers';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { Scenery } from '@/components/Scenery';
 
 export const metadata: Metadata = {
   title: { default: '每周中文 WeeklyZhongwen', template: '%s | 每周中文 WeeklyZhongwen' },
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="flex min-h-screen flex-col">
         <Providers>
+          <Scenery />
           <Header />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-6 md:pt-10">
             {children}

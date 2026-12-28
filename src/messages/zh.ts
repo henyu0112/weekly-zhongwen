@@ -24,6 +24,8 @@ export const zh: Record<MessageKey, string> = {
   'home.hero.title': '边玩，边学，天天进步！',
   'home.hero.sub': '每周推出一款中文学习小游戏，内容涵盖小学一年级至中五。',
   'home.thisWeek': '本周游戏',
+  'home.ink.label': '本周词语',
+  'home.ink.listen': '听「{word}」的发音',
   'home.playNow': '马上玩',
   'home.recent': '往期游戏',
   'home.viewAll': '查看全部游戏',
